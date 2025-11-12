@@ -1,5 +1,6 @@
 """Application management endpoints"""
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import desc
@@ -7,6 +8,7 @@ from app.database import get_db
 from app.models import User, App, AppStatus
 from app.schemas.user import UserResponse
 from typing import List, Optional
+from datetime import datetime
 import structlog
 
 logger = structlog.get_logger(__name__)
@@ -14,24 +16,24 @@ logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/api/v1/apps", tags=["apps"])
 
 
-class AppCreate:
+class AppCreate(BaseModel):
     """App creation schema"""
     name: str
     domain: Optional[str] = None
     description: Optional[str] = None
 
 
-class AppResponse:
+class AppResponse(BaseModel):
     """App response schema"""
     id: int
     user_id: int
     name: str
     domain: Optional[str]
     container_id: Optional[str]
-    status: AppStatus
+    status: str
     description: Optional[str]
-    created_at: str
-    updated_at: str
+    created_at: datetime
+    updated_at: datetime
 
     class Config:
         from_attributes = True
