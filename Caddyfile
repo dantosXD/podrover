@@ -1,0 +1,27 @@
+# Development reverse proxy configuration
+
+# Local development on port 80
+:80 {
+    # Frontend
+    handle /app/* {
+        reverse_proxy frontend:3000
+    }
+
+    # API
+    handle /api/* {
+        reverse_proxy backend:8000
+    }
+
+    # Health check
+    handle /health {
+        reverse_proxy backend:8000
+    }
+
+    # Default to frontend
+    reverse_proxy frontend:3000
+}
+
+# API backend on port 8001
+:8001 {
+    reverse_proxy backend:8000
+}

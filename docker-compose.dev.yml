@@ -1,0 +1,90 @@
+version: '3.9'
+
+services:
+  # PostgreSQL database
+  postgres:
+    image: postgres:16-alpine
+    container_name: podrover-postgres
+    environment:
+      POSTGRES_USER: podrover
+      POSTGRES_PASSWORD: podrover
+      POSTGRES_DB: podrover
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U podrover"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - podrover-dev
+
+  # Redis cache
+  redis:
+    image: redis:7-alpine
+    container_name: podrover-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - podrover-dev
+
+  # FastAPI backend
+  backend:
+    build:
+      context: .
+      dockerfile: backend.Dockerfile
+    container_name: podrover-backend
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://podrover:podrover@postgres:5432/podrover
+      REDIS_URL: redis://redis:6379/0
+      DEBUG: "true"
+      LOG_LEVEL: "DEBUG"
+      CORS_ORIGINS: "http://localhost:3000"
+    volumes:
+      - ./backend:/app/backend
+      - ./backend/app:/app/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - podrover-dev
+
+  # Next.js frontend (placeholder)
+  frontend:
+    image: node:20-alpine
+    container_name: podrover-frontend
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - podrover-dev
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  podrover-dev:
+    driver: bridge
