@@ -57,6 +57,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Include API routes
+from app.api.v1 import api_router
+app.include_router(api_router)
+
 
 # Health check endpoint
 @app.get("/health")
