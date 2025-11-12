@@ -2,9 +2,11 @@
 import logging
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import IntegrityError
 import structlog
 
 # Configure structured logging
@@ -76,20 +78,18 @@ async def root() -> dict:
     }
 
 
-# Error handler
-@app.exception_handler(Exception)
-async def general_exception_handler(request, exc):
-    """Global exception handler"""
-    logger.error(
-        "unhandled_exception",
-        path=request.url.path,
-        method=request.method,
-        exc_info=True
-    )
-    return JSONResponse(
-        status_code=500,
-        content={"detail": "Internal server error"}
-    )
+# Register error handlers
+from app.middleware.error_handler import (
+    custom_http_exception_handler,
+    validation_exception_handler,
+    general_exception_handler as general_exception_handler_middleware,
+    database_error_handler
+)
+
+app.add_exception_handler(HTTPException, custom_http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(IntegrityError, database_error_handler)
+app.add_exception_handler(Exception, general_exception_handler_middleware)
 
 
 if __name__ == "__main__":
