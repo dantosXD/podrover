@@ -1,7 +1,8 @@
 """Application Model"""
-from sqlalchemy import Column, String, Integer, ForeignKey, Text, Enum
+from sqlalchemy import Column, String, Integer, ForeignKey, Text, Enum, DateTime, JSON
 from sqlalchemy.orm import relationship
 from enum import Enum as PyEnum
+from datetime import datetime
 from .base import BaseModel
 
 
@@ -24,6 +25,16 @@ class App(BaseModel):
     container_id = Column(String(255), nullable=True)
     status = Column(Enum(AppStatus), default=AppStatus.PENDING, nullable=False)
     description = Column(Text, nullable=True)
+
+    # Git deployment fields
+    git_repository = Column(String(512), nullable=True)  # GitHub repo full name or URL
+    git_branch = Column(String(255), default="main", nullable=True)
+    last_commit = Column(String(255), nullable=True)  # Last deployed commit SHA
+    last_deployed = Column(DateTime, nullable=True)
+
+    # Container configuration
+    port = Column(Integer, default=3000, nullable=False)
+    environment = Column(JSON, default={}, nullable=False)  # Environment variables
 
     # Relationships
     user = relationship("User", back_populates="apps")

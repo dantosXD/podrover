@@ -593,6 +593,8 @@ async def process_webhook_push(
         branch = payload.get("ref", "").split("/")[-1]
         after = payload.get("after")
         commits = payload.get("commits", [])
+        repo_info = payload.get("repository", {})
+        git_url = repo_info.get("clone_url") or repo_info.get("ssh_url")
 
         logger.info(
             "webhook_processing_started",
@@ -602,8 +604,31 @@ async def process_webhook_push(
             commit_count=len(commits),
         )
 
-        # TODO: Implement build trigger and deployment logic in Tasks 49-50
-        # For now, just log that we received the webhook
+        # Trigger deployment pipeline
+        from app.services.deployment import DeploymentPipeline
+        deployment_result = await DeploymentPipeline.trigger_deployment_from_webhook(
+            db=db,
+            repo_full_name=repo_full_name,
+            git_url=git_url,
+            branch=branch,
+            commit_sha=after,
+        )
+
+        if deployment_result:
+            logger.info(
+                "webhook_deployment_triggered",
+                repo=repo_full_name,
+                branch=branch,
+                app_id=deployment_result.get("app_id"),
+                build_job_id=deployment_result.get("build_job_id"),
+            )
+        else:
+            logger.info(
+                "webhook_processing_no_deployment",
+                repo=repo_full_name,
+                branch=branch,
+                reason="No associated app found",
+            )
 
         logger.info(
             "webhook_processing_completed",
