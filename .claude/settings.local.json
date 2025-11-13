@@ -25,7 +25,8 @@
       "Bash(docker:*)",
       "Bash(curl:*)",
       "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwiZXhwIjoxNzYzMDAxNjk0LCJpYXQiOjE3NjI5OTk4OTR9.J_BLmaRDkCUnL4IYu5we4-Ft10Bbots_vuxCOEau7r8\")",
-      "mcp__plugin_superpowers-chrome_chrome__use_browser"
+      "mcp__plugin_superpowers-chrome_chrome__use_browser",
+      "Bash(npx tsc:*)"
     ],
     "deny": [
       "Read(*.csv)",
