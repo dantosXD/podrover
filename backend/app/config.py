@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables"""
 
     # Database
-    database_url: str = "postgresql+asyncpg://podrover:podrover@localhost:5432/podrover"
+    database_url: str = "sqlite+aiosqlite:///test.db"
 
     # Redis
     redis_url: str = "redis://localhost:6379/0"
@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
 
     # Server
-    debug: bool = False
-    log_level: str = "INFO"
+    debug: bool = True
+    log_level: str = "DEBUG"
     api_host: str = "0.0.0.0"
     api_port: int = 8000
 
@@ -37,6 +37,11 @@ class Settings(BaseSettings):
 
     # Monitoring
     prometheus_url: str = "http://localhost:9090"
+
+    # GitHub OAuth
+    github_client_id: str = ""
+    github_client_secret: str = ""
+    github_redirect_uri: str = "http://localhost:3000/auth/github/callback"
 
     class Config:
         env_file = ".env"

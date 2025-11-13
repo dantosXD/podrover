@@ -4,6 +4,7 @@ from .user import User
 from .app import App, AppStatus
 from .build import Build, BuildStatus
 from .deployment import Deployment, DeploymentStatus
+from .github import GitHubIntegration
 
 __all__ = [
     "Base",
@@ -15,4 +16,5 @@ __all__ = [
     "BuildStatus",
     "Deployment",
     "DeploymentStatus",
+    "GitHubIntegration",
 ]
