@@ -1,7 +1,9 @@
 """Tests for Podman service"""
 import pytest
 from app.services.podman import PodmanService
+from app.services.health import HealthChecker
 from tests.mocks.podman import MockPodmanService
+import asyncio
 
 
 def test_podman_service_interface():
@@ -54,3 +56,23 @@ async def test_mock_podman_container_lifecycle():
     # Delete
     assert await service.delete_container(container_id) is True
     assert container_id not in service.containers
+
+
+@pytest.mark.asyncio
+async def test_health_check_http():
+    """Test HTTP health check"""
+    checker = HealthChecker()
+
+    # This should timeout/fail since no real server
+    result = await checker.check_http("http://localhost:9999", timeout=1)
+    assert result is False
+
+
+@pytest.mark.asyncio
+async def test_health_check_tcp():
+    """Test TCP health check"""
+    checker = HealthChecker()
+
+    # This should fail since no server listening
+    result = await checker.check_tcp("localhost", 9999, timeout=1)
+    assert result is False
