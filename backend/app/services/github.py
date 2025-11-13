@@ -311,3 +311,176 @@ class GitHubIntegrationService:
         await db.commit()
         logger.info("github_integration_deleted", user_id=user_id)
         return True
+
+
+class GitHubWebhookService:
+    """Service for managing GitHub webhooks"""
+
+    @staticmethod
+    async def register_webhook(
+        access_token: str,
+        owner: str,
+        repo: str,
+        webhook_url: str,
+        webhook_secret: str,
+        events: list[str] = None,
+    ) -> Optional[dict]:
+        """Register a webhook with GitHub repository
+
+        Args:
+            access_token: GitHub OAuth access token
+            owner: Repository owner
+            repo: Repository name
+            webhook_url: URL where GitHub will send webhook events
+            webhook_secret: Secret for webhook signature verification
+            events: List of GitHub events to subscribe to (default: ["push"])
+
+        Returns:
+            Webhook configuration dict with id and url, or None if registration failed
+        """
+        if events is None:
+            events = ["push"]
+
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.post(
+                    f"{GITHUB_API_URL}/repos/{owner}/{repo}/hooks",
+                    headers={
+                        "Authorization": f"Bearer {access_token}",
+                        "Accept": "application/vnd.github.v3+json",
+                    },
+                    json={
+                        "name": "web",
+                        "active": True,
+                        "events": events,
+                        "config": {
+                            "url": webhook_url,
+                            "content_type": "json",
+                            "secret": webhook_secret,
+                            "insecure_ssl": "0",
+                        },
+                    },
+                    timeout=10,
+                )
+                response.raise_for_status()
+                data = response.json()
+
+                logger.info(
+                    "github_webhook_registered",
+                    repo=f"{owner}/{repo}",
+                    webhook_id=data.get("id"),
+                )
+
+                return {
+                    "id": data.get("id"),
+                    "url": data.get("url"),
+                    "active": data.get("active"),
+                }
+
+            except Exception as e:
+                logger.error(
+                    "github_webhook_registration_failed",
+                    repo=f"{owner}/{repo}",
+                    error=str(e),
+                )
+                return None
+
+    @staticmethod
+    async def unregister_webhook(
+        access_token: str,
+        owner: str,
+        repo: str,
+        webhook_id: int,
+    ) -> bool:
+        """Unregister a webhook from GitHub repository
+
+        Args:
+            access_token: GitHub OAuth access token
+            owner: Repository owner
+            repo: Repository name
+            webhook_id: GitHub webhook ID to delete
+
+        Returns:
+            True if unregistration succeeded, False otherwise
+        """
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.delete(
+                    f"{GITHUB_API_URL}/repos/{owner}/{repo}/hooks/{webhook_id}",
+                    headers={
+                        "Authorization": f"Bearer {access_token}",
+                        "Accept": "application/vnd.github.v3+json",
+                    },
+                    timeout=10,
+                )
+                response.raise_for_status()
+
+                logger.info(
+                    "github_webhook_unregistered",
+                    repo=f"{owner}/{repo}",
+                    webhook_id=webhook_id,
+                )
+                return True
+
+            except Exception as e:
+                logger.error(
+                    "github_webhook_unregistration_failed",
+                    repo=f"{owner}/{repo}",
+                    webhook_id=webhook_id,
+                    error=str(e),
+                )
+                return False
+
+    @staticmethod
+    async def get_webhooks(
+        access_token: str,
+        owner: str,
+        repo: str,
+    ) -> Optional[list[dict]]:
+        """Get list of webhooks for a repository
+
+        Args:
+            access_token: GitHub OAuth access token
+            owner: Repository owner
+            repo: Repository name
+
+        Returns:
+            List of webhook configurations, or None if fetch failed
+        """
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.get(
+                    f"{GITHUB_API_URL}/repos/{owner}/{repo}/hooks",
+                    headers={
+                        "Authorization": f"Bearer {access_token}",
+                        "Accept": "application/vnd.github.v3+json",
+                    },
+                    timeout=10,
+                )
+                response.raise_for_status()
+                data = response.json()
+
+                webhooks = [
+                    {
+                        "id": hook.get("id"),
+                        "url": hook.get("url"),
+                        "active": hook.get("active"),
+                        "events": hook.get("events", []),
+                    }
+                    for hook in data
+                ]
+
+                logger.info(
+                    "github_webhooks_fetched",
+                    repo=f"{owner}/{repo}",
+                    webhook_count=len(webhooks),
+                )
+                return webhooks
+
+            except Exception as e:
+                logger.error(
+                    "github_webhooks_fetch_failed",
+                    repo=f"{owner}/{repo}",
+                    error=str(e),
+                )
+                return None

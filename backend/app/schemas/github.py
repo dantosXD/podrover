@@ -62,3 +62,19 @@ class GitHubOAuthCallback(BaseModel):
     """GitHub OAuth callback parameters"""
     code: str = Field(..., description="Authorization code from GitHub")
     state: str = Field(..., description="State parameter for CSRF protection")
+
+
+class GitHubWebhookPush(BaseModel):
+    """GitHub push event webhook payload"""
+    ref: str = Field(..., description="Git reference (e.g., refs/heads/main)")
+    before: str = Field(..., description="Previous commit SHA")
+    after: str = Field(..., description="New commit SHA")
+    repository: dict = Field(..., description="Repository information")
+    pusher: dict = Field(..., description="Pusher information")
+    commits: list[dict] = Field(default=[], description="List of commits")
+
+
+class WebhookValidationResponse(BaseModel):
+    """Response from webhook validation"""
+    valid: bool = Field(..., description="Whether webhook signature is valid")
+    error: Optional[str] = Field(None, description="Error message if invalid")
